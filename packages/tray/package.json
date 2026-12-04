@@ -1,9 +1,9 @@
 {
   "name": "agent-usage-tray",
   "productName": "Agent Usage",
-  "version": "0.2.3",
+  "version": "0.3.0",
   "private": true,
-  "description": "Limites de 5h e semanal de Claude Code, Codex e Antigravity na bandeja do Windows",
+  "description": "Limites de uso (5h, semanal e mensal) de Claude Code, Codex, Antigravity e OpenCode Go na bandeja do Windows",
   "author": "Vinicius Martinez",
   "main": "dist/main.js",
   "scripts": {

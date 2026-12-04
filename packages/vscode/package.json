@@ -1,11 +1,11 @@
 {
   "name": "agent-usage",
   "displayName": "Agent Usage",
-  "description": "Limites de 5h e semanal de Claude Code, Codex e Antigravity na status bar",
-  "version": "0.2.3",
+  "description": "Limites de uso (5h, semanal e mensal) de Claude Code, Codex, Antigravity e OpenCode Go na status bar",
+  "version": "0.3.0",
   "publisher": "vnmartinez",
   "engines": {
-    "vscode": "^1.100.0"
+    "vscode": "^1.101.0"
   },
   "main": "./dist/extension.js",
   "activationEvents": [

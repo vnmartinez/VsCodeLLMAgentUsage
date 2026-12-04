@@ -1,6 +1,6 @@
 # Agent Usage
 
-> Painel unificado para monitorar os limites de uso (janelas de 5h e semanal) de **Claude Code**, **Codex** e **Antigravity** na bandeja do Windows e na barra de status do VS Code.
+> Painel unificado para monitorar os limites de uso (janelas de 5h, semanal e mensal) de **Claude Code**, **Codex**, **Antigravity** e **OpenCode Go** na bandeja do Windows e na barra de status do VS Code.
 
 <p align="center">
   <img src="assets/preview.png" alt="Agent Usage Preview" width="380" />
@@ -21,6 +21,7 @@
   - **Claude Code:** limite de 5h e semanal via credenciais locais do OAuth.
   - **Codex:** monitoramento via sessões locais.
   - **Antigravity:** quotas de Gemini e Claude/GPT via language server local.
+  - **OpenCode Go:** limites de 5h, semanal e mensal usando o login do console do OpenCode v2 (somente leitura).
 - **Ícone dinâmico na bandeja do Windows:**
   - Exibe o percentual do agente com maior consumo no momento.
   - Mudança de cor dinâmica por faixa: normal (verde), aviso (amarelo) e crítico (vermelho).
@@ -28,11 +29,11 @@
   - Agentes sempre ativos: o painel atualiza ao abrir e o botão força a coleta na hora.
   - Suporte a iniciar junto com o Windows.
 - **Extensão para VS Code:**
-  - Exibe o resumo na barra de status (`CC 12/46  CX 58/41  AG 11/49`).
+  - Exibe o resumo na barra de status (`CC 12/46  CX 58/41  AG 11/49  GO 10/40/20`).
   - Tooltip rico com detalhes completos de cada modelo e quota ao passar o mouse.
   - Clique direto no item para atualizar na hora.
 - **Segurança e Privacidade:**
-  - Leitura estritamente local (sem envio de tokens ou dados para servidores externos).
+  - Credenciais somente lidas; cada token vai apenas ao próprio serviço (Anthropic, opencode.ai).
   - Cache seguro compartilhado entre a bandeja e a extensão (`%APPDATA%\agent-usage\last.json`).
 
 ---
@@ -50,6 +51,8 @@
 > Se o ícone ficar no menu oculto (`^`), basta arrastá-lo para a barra de tarefas principal do Windows para mantê-lo sempre visível.
 
 ### 2. Extensão para VS Code
+
+Requer VS Code 1.101 ou mais recente.
 
 1. Baixe o pacote da extensão: **[agent-usage-0.2.3.vsix](https://github.com/vnmartinez/VsCodeLLMAgentUsage/releases/download/v0.2.3/agent-usage-0.2.3.vsix)**.
 2. No VS Code, abra o menu de Extensões (`Ctrl+Shift+X`), clique nos três pontinhos (`...`) no canto superior e selecione **"Install from VSIX..."** (ou execute via terminal: `code --install-extension agent-usage-0.2.3.vsix`).
