@@ -7,6 +7,8 @@ import { AntigravityProvider } from './providers/antigravity/provider';
 import { runAgy } from './providers/antigravity/usage';
 import { ClaudeProvider } from './providers/claude/provider';
 import { CodexProvider } from './providers/codex/provider';
+import { readLoginValue } from './providers/opencode-go/login';
+import { OpenCodeGoProvider } from './providers/opencode-go/provider';
 import type { AgentId } from './types';
 
 export function createDefaultCollector(options: { intervalsMs?: Partial<Record<AgentId, number>> } = {}): Collector {
@@ -23,6 +25,11 @@ export function createDefaultCollector(options: { intervalsMs?: Partial<Record<A
       }),
       new CodexProvider({ sessionsDir: path.join(home, '.codex', 'sessions'), now }),
       new AntigravityProvider({ run: runAgy, now }),
+      new OpenCodeGoProvider({
+        readLogin: () => readLoginValue(path.join(home, '.local', 'share', 'opencode', 'opencode.db')),
+        fetch: globalThis.fetch,
+        now,
+      }),
     ],
     intervalsMs: options.intervalsMs,
     cache: fileCache(),
