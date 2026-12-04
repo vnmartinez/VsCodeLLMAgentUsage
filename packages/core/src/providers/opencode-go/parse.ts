@@ -7,6 +7,9 @@ export interface GoLogin {
   orgId?: string;
 }
 
+// fora disso o fetch recusa o header citando o valor inteiro no erro, que iria para a tela
+const HEADER_SAFE = /^[!-~]+$/;
+
 /** Os erros nunca citam o conteúdo: ele tem o token. */
 export function parseLogin(value: string): GoLogin {
   let obj: any;
@@ -19,8 +22,9 @@ export function parseLogin(value: string): GoLogin {
   if (obj?.type !== 'oauth' || typeof obj.access !== 'string' || Number.isNaN(expiresAt.getTime())) {
     throw new SourceFormatError('login do opencode');
   }
-  const orgId = obj.metadata?.orgID;
-  return { access: obj.access, expiresAt, orgId: typeof orgId === 'string' ? orgId : undefined };
+  const orgId = typeof obj.metadata?.orgID === 'string' && obj.metadata.orgID ? obj.metadata.orgID : undefined;
+  if (!HEADER_SAFE.test(obj.access) || (orgId && !HEADER_SAFE.test(orgId))) throw new SourceFormatError('login do opencode');
+  return { access: obj.access, expiresAt, orgId };
 }
 
 function parseMeter(raw: any, window: LimitWindow): Limit {

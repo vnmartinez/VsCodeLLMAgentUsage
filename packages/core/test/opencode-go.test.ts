@@ -95,6 +95,19 @@ describe('OpenCodeGoProvider', () => {
     expect(error.message).not.toContain('tok-secreto');
   });
 
+  it.each([{ access: 'tok
+secreto' }, { metadata: { orgID: 'org
+x' } }])(
+    'caractere inválido para header não é enviado nem vaza: %j',
+    async (over) => {
+      const { p, fetch } = make(login(over));
+      const error = await p.fetch().catch((e) => e);
+      expect(error).toBeInstanceOf(SourceFormatError);
+      expect(error.message).not.toContain('secreto');
+      expect(fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it.each(['{}', 'nao json'])('resposta fora do formato: %s', async (body) => {
     await expect(make(login(), new Response(body)).p.fetch()).rejects.toThrow(SourceFormatError);
   });
