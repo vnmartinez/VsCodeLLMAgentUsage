@@ -32,7 +32,7 @@ export function serialize(snaps: AgentSnapshot[]): string {
 }
 
 const VALID_STATUSES: readonly string[] = ['live', 'stale', 'unavailable', 'not_installed'];
-const VALID_WINDOWS: readonly string[] = ['5h', 'weekly'];
+const VALID_WINDOWS: readonly string[] = ['5h', 'weekly', 'monthly'];
 
 export function deserialize(text: string): AgentSnapshot[] {
   let raw: unknown;

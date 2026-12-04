@@ -98,16 +98,16 @@ describe('windowMax / worstPct / worstBand', () => {
 
 describe('statusBarText', () => {
   it('mostra 5h/semanal por agente na ordem fixa', () => {
-    expect(statusBarText([antigravity, codex, claude])).toBe('$(pulse) CC 12/46  CX 58/41  AG 96/49');
+    expect(statusBarText([antigravity, codex, claude])).toBe('$(pulse) CC 12/46  CX 58/41  AG 96/49  GO --');
   });
 
   it('mostra -- para agente sem dado', () => {
-    expect(statusBarText([claude])).toBe('$(pulse) CC 12/46  CX --  AG --');
+    expect(statusBarText([claude])).toBe('$(pulse) CC 12/46  CX --  AG --  GO --');
   });
 
   it('omite agentes não instalados da barra de status', () => {
     expect(statusBarText([codex, { agent: 'claude', status: 'not_installed', limits: [], fetchedAt: NOW }])).toBe(
-      '$(pulse) CX 58/41  AG --',
+      '$(pulse) CX 58/41  AG --  GO --',
     );
   });
 });
@@ -115,7 +115,7 @@ describe('statusBarText', () => {
 describe('buildViewModel', () => {
   it('monta as views na ordem fixa com rótulos e resets', () => {
     const views = buildViewModel([codex, antigravity], NOW);
-    expect(views.map((v) => v.agent)).toEqual(['claude', 'codex', 'antigravity']);
+    expect(views.map((v) => v.agent)).toEqual(['claude', 'codex', 'antigravity', 'opencodeGo']);
     expect(views[0]).toMatchObject({ name: 'Claude Code', status: 'unavailable', statusText: 'carregando…', limits: [] });
     expect(views[1].statusText).toBe('ativo');
     expect(views[1].limits[0]).toEqual({ label: '5h', usedPct: 58, band: 'normal', resetText: 'reinicia em 1h40' });
@@ -125,9 +125,28 @@ describe('buildViewModel', () => {
 
   it('omite agentes com status not_installed', () => {
     const views = buildViewModel(
-      [codex, { agent: 'claude', status: 'not_installed', limits: [], fetchedAt: NOW }, { agent: 'antigravity', status: 'not_installed', limits: [], fetchedAt: NOW }],
+      [codex, { agent: 'claude', status: 'not_installed', limits: [], fetchedAt: NOW }, { agent: 'antigravity', status: 'not_installed', limits: [], fetchedAt: NOW }, { agent: 'opencodeGo', status: 'not_installed', limits: [], fetchedAt: NOW }],
       NOW,
     );
     expect(views.map((v) => v.agent)).toEqual(['codex']);
+  });
+});
+
+describe('OpenCode Go', () => {
+  const go: AgentSnapshot = {
+    agent: 'opencodeGo',
+    status: 'live',
+    fetchedAt: NOW,
+    limits: [
+      { agent: 'opencodeGo', window: '5h', usedPct: 10, resetsAt: null },
+      { agent: 'opencodeGo', window: 'weekly', usedPct: 40, resetsAt: null },
+      { agent: 'opencodeGo', window: 'monthly', usedPct: 97, resetsAt: null },
+    ],
+  };
+
+  it('mostra o mensal do Go', () => {
+    expect(statusBarText([go])).toBe('$(pulse) CC --  CX --  AG --  GO 10/40/97');
+    expect(worstPct([go])).toBe(97);
+    expect(buildViewModel([go], NOW)[3].limits[2].label).toBe('Mensal');
   });
 });

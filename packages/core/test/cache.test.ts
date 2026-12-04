@@ -2,7 +2,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { deserialize, fileCache } from '../src/cache';
+import { deserialize, fileCache, serialize } from '../src/cache';
 import type { AgentSnapshot } from '../src/types';
 
 const SNAPS: AgentSnapshot[] = [
@@ -73,5 +73,17 @@ describe('deserialize', () => {
     const raw = [{ agent: 'codex', status: 'live', fetchedAt: '2026-09-21T18:00:00Z', limits: [{ window: '5h', usedPct: 9999 }] }];
     const snaps = deserialize(JSON.stringify(raw));
     expect(snaps[0].limits[0].usedPct).toBe(100);
+  });
+});
+
+describe('janela mensal', () => {
+  it('preserva a janela mensal', () => {
+    const s: AgentSnapshot = {
+      agent: 'opencodeGo',
+      status: 'live',
+      fetchedAt: new Date('2026-12-04T12:00:00Z'),
+      limits: [{ agent: 'opencodeGo', window: 'monthly', usedPct: 20, resetsAt: null }],
+    };
+    expect(deserialize(serialize([s]))).toEqual([s]);
   });
 });

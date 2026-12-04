@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { SnapshotCache } from '../src/cache';
 import { Collector } from '../src/collector';
-import { HttpStatusError, SourceFormatError, StaleError, UnavailableError } from '../src/errors';
+import { HttpStatusError, NotInstalledError, SourceFormatError, StaleError, UnavailableError } from '../src/errors';
 import type { AgentId, AgentSnapshot, Provider } from '../src/types';
 
 const NOW = new Date('2026-09-21T19:00:00Z');
@@ -253,5 +253,20 @@ describe('Collector', () => {
     await c.start();
     c.stop();
     expect(byAgent(c, 'claude')?.note).toBe('limite de requisições excedido (HTTP 429), aguardando liberação');
+  });
+});
+
+describe('NotInstalledError', () => {
+  it('remove o agente e o cache dele', async () => {
+    const save = vi.fn(async () => {});
+    const c = new Collector({
+      providers: [fake('opencodeGo', snap('opencodeGo', 30), new NotInstalledError())],
+      now: () => NOW,
+      cache: { load: async () => [], save },
+    });
+    await c.refreshNow();
+    await c.refreshNow();
+    expect(byAgent(c, 'opencodeGo')).toMatchObject({ status: 'not_installed', limits: [] });
+    expect(save).toHaveBeenLastCalledWith([]);
   });
 });

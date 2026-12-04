@@ -26,6 +26,14 @@ export class UnavailableError extends Error {
   }
 }
 
+/** O agente não está configurado (sem login ou sem assinatura): some da interface. */
+export class NotInstalledError extends Error {
+  constructor() {
+    super('não instalado');
+    this.name = 'NotInstalledError';
+  }
+}
+
 export class HttpStatusError extends Error {
   readonly status: number;
 

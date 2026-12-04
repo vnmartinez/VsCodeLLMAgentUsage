@@ -48,7 +48,7 @@ export function worstBand(snaps: AgentSnapshot[]): Band | null {
   return pct === null ? null : band(pct);
 }
 
-const SHORT: Record<AgentId, string> = { claude: 'CC', codex: 'CX', antigravity: 'AG' };
+const SHORT: Record<AgentId, string> = { claude: 'CC', codex: 'CX', antigravity: 'AG', opencodeGo: 'GO' };
 
 function pctText(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return '--';
@@ -60,7 +60,9 @@ export function statusBarText(snaps: AgentSnapshot[]): string {
     const snap = snaps.find((s) => s.agent === id);
     if (snap?.status === 'not_installed') return [];
     if (!snap || snap.status === 'unavailable') return [`${SHORT[id]} --`];
-    return [`${SHORT[id]} ${pctText(windowMax(snap, '5h'))}/${pctText(windowMax(snap, 'weekly'))}`];
+    const monthly = windowMax(snap, 'monthly');
+    const suffix = monthly === null ? '' : `/${pctText(monthly)}`;
+    return [`${SHORT[id]} ${pctText(windowMax(snap, '5h'))}/${pctText(windowMax(snap, 'weekly'))}${suffix}`];
   });
   if (parts.length === 0) return '$(pulse) sem agentes';
   return `$(pulse) ${parts.join('  ')}`;
@@ -82,7 +84,7 @@ export interface AgentView {
   limits: LimitView[];
 }
 
-const WINDOW_LABEL: Record<LimitWindow, string> = { '5h': '5h', weekly: 'Semanal' };
+const WINDOW_LABEL: Record<LimitWindow, string> = { '5h': '5h', weekly: 'Semanal', monthly: 'Mensal' };
 
 /** Modelo serializável (sem Date) para tooltip e popup. Omite agentes não instalados. */
 export function buildViewModel(snaps: AgentSnapshot[], now: Date): AgentView[] {

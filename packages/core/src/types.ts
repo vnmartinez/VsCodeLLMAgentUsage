@@ -1,5 +1,5 @@
-export type AgentId = 'claude' | 'codex' | 'antigravity';
-export type LimitWindow = '5h' | 'weekly';
+export type AgentId = 'claude' | 'codex' | 'antigravity' | 'opencodeGo';
+export type LimitWindow = '5h' | 'weekly' | 'monthly';
 export type SnapshotStatus = 'live' | 'stale' | 'unavailable' | 'not_installed';
 
 export interface Limit {
@@ -29,10 +29,11 @@ export interface Provider {
   fetch(signal?: AbortSignal, opts?: { force?: boolean }): Promise<AgentSnapshot>;
 }
 
-export const AGENTS: AgentId[] = ['claude', 'codex', 'antigravity'];
+export const AGENTS: AgentId[] = ['claude', 'codex', 'antigravity', 'opencodeGo'];
 
 export const AGENT_LABEL: Record<AgentId, string> = {
   claude: 'Claude Code',
   codex: 'Codex',
   antigravity: 'Antigravity',
+  opencodeGo: 'OpenCode Go',
 };

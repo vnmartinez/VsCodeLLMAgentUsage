@@ -43,7 +43,7 @@ function promoteTrayIcon(): void {
 }
 
 const POPUP_WIDTH = 340;
-const POPUP_HEIGHT = 460;
+const POPUP_HEIGHT = 640;
 
 function iconFor(pct: number | null) {
   const bitmap = renderIconBitmap(pct, pct === null ? null : band(pct));

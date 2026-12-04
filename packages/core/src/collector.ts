@@ -1,11 +1,12 @@
 import type { SnapshotCache } from './cache';
-import { HttpStatusError, SourceFormatError, UnavailableError } from './errors';
+import { HttpStatusError, NotInstalledError, SourceFormatError, UnavailableError } from './errors';
 import type { AgentId, AgentSnapshot, Provider } from './types';
 
 export const DEFAULT_INTERVALS_MS: Record<AgentId, number> = {
   claude: 300_000,
   codex: 60_000,
   antigravity: 60_000,
+  opencodeGo: 300_000,
 };
 
 /** O antigravity roda o `agy` (~4 s): precisa de folga sobre os 5 s dos agentes locais. */
@@ -13,6 +14,7 @@ export const DEFAULT_TIMEOUTS_MS: Record<AgentId, number> = {
   claude: 5_000,
   codex: 5_000,
   antigravity: 12_000,
+  opencodeGo: 5_000,
 };
 
 export interface CollectorOptions {
@@ -104,13 +106,7 @@ export class Collector {
   private async runOnce(provider: Provider, opts?: { force?: boolean }): Promise<void> {
     const isInst = await this.isProviderInstalled(provider);
     if (!isInst) {
-      this.snaps.set(provider.id, {
-        agent: provider.id,
-        status: 'not_installed',
-        limits: [],
-        fetchedAt: this.now(),
-        note: 'não instalado',
-      });
+      this.snaps.set(provider.id, this.notInstalled(provider.id));
       this.emit();
       return;
     }
@@ -129,7 +125,12 @@ export class Collector {
       this.snaps.set(provider.id, snap);
       this.interval[provider.id] = this.baseInterval[provider.id];
     } catch (error) {
-      this.snaps.set(provider.id, this.fromError(provider.id, error));
+      if (error instanceof NotInstalledError) {
+        this.lastGood.delete(provider.id); // senão o cache ressuscita a linha no próximo início
+        this.snaps.set(provider.id, this.notInstalled(provider.id));
+      } else {
+        this.snaps.set(provider.id, this.fromError(provider.id, error));
+      }
       if (error instanceof HttpStatusError && error.status === 429) {
         this.interval[provider.id] = Math.min(this.interval[provider.id] * 2, this.maxBackoffMs);
       }
@@ -138,6 +139,10 @@ export class Collector {
     }
     this.emit();
     await this.options.cache?.save([...this.lastGood.values()]).catch(() => undefined);
+  }
+
+  private notInstalled(agent: AgentId): AgentSnapshot {
+    return { agent, status: 'not_installed', limits: [], fetchedAt: this.now(), note: 'não instalado' };
   }
 
   private fromError(agent: AgentId, error: unknown): AgentSnapshot {
