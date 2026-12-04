@@ -95,9 +95,7 @@ describe('OpenCodeGoProvider', () => {
     expect(error.message).not.toContain('tok-secreto');
   });
 
-  it.each([{ access: 'tok
-secreto' }, { metadata: { orgID: 'org
-x' } }])(
+  it.each([{ access: 'tok\nsecreto' }, { metadata: { orgID: 'org\r\nx' } }])(
     'caractere inválido para header não é enviado nem vaza: %j',
     async (over) => {
       const { p, fetch } = make(login(over));
