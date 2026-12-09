@@ -60,6 +60,22 @@ describe('parseUsageOutput', () => {
     expect(snap.limits[1].usedPct).toBe(100);
   });
 
+  it('trata reset_time ausente como janela inativa (resetsAt null)', () => {
+    const body = {
+      command: {
+        name: 'usage',
+        data: {
+          groups: [
+            { name: 'Claude and GPT models', buckets: [{ window: '5h', remaining_fraction: 1 }] },
+          ],
+        },
+      },
+    };
+    const snap = parseUsageOutput(JSON.stringify(body), NOW);
+    expect(snap.limits[0].usedPct).toBe(0);
+    expect(snap.limits[0].resetsAt).toBeNull();
+  });
+
   it('ignora janelas que não são 5h/weekly e rejeita formatos inesperados', () => {
     const withDaily = {
       command: {

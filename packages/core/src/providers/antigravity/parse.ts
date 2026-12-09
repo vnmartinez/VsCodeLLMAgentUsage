@@ -27,7 +27,8 @@ export function parseUsageOutput(stdout: string, fetchedAt: Date): AgentSnapshot
     for (const bucket of Array.isArray(group?.buckets) ? group.buckets : []) {
       if (bucket?.window !== '5h' && bucket?.window !== 'weekly') continue;
       const remaining = bucket.remaining_fraction ?? 0;
-      if (typeof remaining !== 'number' || typeof bucket.reset_time !== 'string') {
+      const resetTime = bucket.reset_time;
+      if (typeof remaining !== 'number' || (resetTime != null && typeof resetTime !== 'string')) {
         throw new SourceFormatError('agy /usage bucket');
       }
       limits.push({
@@ -35,7 +36,8 @@ export function parseUsageOutput(stdout: string, fetchedAt: Date): AgentSnapshot
         group: name,
         window: bucket.window,
         usedPct: Math.min(100, Math.max(0, (1 - remaining) * 100)),
-        resetsAt: new Date(bucket.reset_time),
+        // agy omite reset_time quando a janela está livre (limite cheio disponível).
+        resetsAt: typeof resetTime === 'string' && resetTime ? new Date(resetTime) : null,
       });
     }
   }
