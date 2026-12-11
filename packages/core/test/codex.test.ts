@@ -4,7 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SourceFormatError, UnavailableError } from '../src/errors';
-import { codexSnapshot, findLatestReading, parseCodexLine } from '../src/providers/codex/parse';
+import { codexSnapshot, findLatestReading, parseCodexLine, rateLimitsSnapshot } from '../src/providers/codex/parse';
 import { CodexProvider } from '../src/providers/codex/provider';
 
 let failStatOnce = false;
@@ -178,5 +178,116 @@ describe('CodexProvider', () => {
     const provider = new CodexProvider({ sessionsDir: root, now: () => LIVE_NOW });
     const snap = await provider.fetch();
     expect(snap.limits[0].usedPct).toBe(58);
+  });
+});
+
+const RPC_RESULT = {
+  ordinaryUsageAllowed: false,
+  rateLimits: {
+    limitId: 'codex',
+    primary: { usedPercent: 100, windowDurationMins: 300, resetsAt: 1797031628 },
+    secondary: { usedPercent: 24, windowDurationMins: 10080, resetsAt: 1797527378 },
+    credits: { hasCredits: false, unlimited: false, balance: '0' },
+    planType: 'plus',
+    rateLimitReachedType: 'rate_limit_reached',
+  },
+  rateLimitsByLimitId: { premium: { primary: null, secondary: null } },
+};
+
+describe('rateLimitsSnapshot (app-server)', () => {
+  it('mapeia as janelas 5h e semanal do camelCase', () => {
+    const snap = rateLimitsSnapshot(RPC_RESULT, LIVE_NOW);
+    expect(snap.status).toBe('live');
+    expect(snap.fetchedAt).toEqual(LIVE_NOW);
+    expect(snap.limits).toEqual([
+      { agent: 'codex', window: '5h', usedPct: 100, resetsAt: new Date(1797031628 * 1000) },
+      { agent: 'codex', window: 'weekly', usedPct: 24, resetsAt: new Date(1797527378 * 1000) },
+    ]);
+  });
+
+  it('não zera janela vencida (dado ao vivo não precisa do heuristic)', () => {
+    const past = Math.floor(LIVE_NOW.getTime() / 1000) - 10;
+    const snap = rateLimitsSnapshot({ rateLimits: { primary: { usedPercent: 80, windowDurationMins: 300, resetsAt: past }, secondary: null } }, LIVE_NOW);
+    expect(snap.limits[0]).toEqual({ agent: 'codex', window: '5h', usedPct: 80, resetsAt: new Date(past * 1000) });
+  });
+
+  it('aceita secondary nulo (só 5h)', () => {
+    const snap = rateLimitsSnapshot({ rateLimits: { primary: RPC_RESULT.rateLimits.primary, secondary: null } }, LIVE_NOW);
+    expect(snap.limits).toHaveLength(1);
+  });
+
+  it('rejeita formato inesperado e sem janelas', () => {
+    expect(() => rateLimitsSnapshot({ rateLimits: { primary: { usedPercent: 'x', windowDurationMins: 300, resetsAt: 1 } } }, LIVE_NOW)).toThrow(SourceFormatError);
+    expect(() => rateLimitsSnapshot({ rateLimits: { primary: null, secondary: null } }, LIVE_NOW)).toThrow(SourceFormatError);
+    expect(() => rateLimitsSnapshot({}, LIVE_NOW)).toThrow(SourceFormatError);
+  });
+
+  it('limita usedPct entre 0 e 100', () => {
+    const snap = rateLimitsSnapshot({ rateLimits: { primary: { usedPercent: 140, windowDurationMins: 300, resetsAt: 1 }, secondary: null } }, LIVE_NOW);
+    expect(snap.limits[0].usedPct).toBe(100);
+  });
+});
+
+describe('CodexProvider via app-server', () => {
+  let root: string;
+
+  beforeEach(async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), 'codex-rpc-'));
+  });
+
+  afterEach(async () => {
+    await rm(root, { recursive: true, force: true });
+  });
+
+  it('usa o RPC quando disponível, sem tocar nos rollouts', async () => {
+    const provider = new CodexProvider({
+      sessionsDir: path.join(root, 'nao-existe'),
+      now: () => LIVE_NOW,
+      rpc: async () => RPC_RESULT,
+    });
+    const snap = await provider.fetch();
+    expect(snap.limits[0].usedPct).toBe(100);
+  });
+
+  it('cai no rollout quando o RPC falha', async () => {
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const dir = path.join(root, String(LIVE_NOW.getFullYear()), pad(LIVE_NOW.getMonth() + 1), pad(LIVE_NOW.getDate()));
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, 'rollout-a.jsonl'), await fixtureText());
+    const provider = new CodexProvider({
+      sessionsDir: root,
+      now: () => LIVE_NOW,
+      rpc: async () => {
+        throw new UnavailableError('app-server fora', true);
+      },
+    });
+    const snap = await provider.fetch();
+    expect(snap.limits[0].usedPct).toBe(58);
+  });
+
+  it('propaga AbortSignal sem cair no rollout', async () => {
+    const provider = new CodexProvider({
+      sessionsDir: root,
+      now: () => LIVE_NOW,
+      rpc: async () => {
+        throw new UnavailableError('app-server fora', true);
+      },
+    });
+    const controller = new AbortController();
+    controller.abort();
+    await expect(provider.fetch(controller.signal)).rejects.toSatisfy((e: Error) => e.name === 'AbortError');
+  });
+
+  it('aborta em pleno RPC sem cair no rollout', async () => {
+    const provider = new CodexProvider({
+      sessionsDir: path.join(root, 'nao-existe'),
+      now: () => LIVE_NOW,
+      rpc: (signal) =>
+        new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+    });
+    const controller = new AbortController();
+    const pending = provider.fetch(controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toSatisfy((e: Error) => e.name === 'AbortError');
   });
 });

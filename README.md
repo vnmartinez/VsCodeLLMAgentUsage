@@ -19,8 +19,8 @@
 - **Visão consolidada:** Acompanhe em tempo real o percentual consumido e a contagem regressiva para reinício da janela rápida (5 horas) e da janela semanal.
 - **Suporte multi-agente:**
   - **Claude Code:** limite de 5h e semanal via credenciais locais do OAuth.
-  - **Codex:** monitoramento via sessões locais.
-  - **Antigravity:** quotas de Gemini e Claude/GPT via language server local.
+  - **Codex:** limite de 5h e semanal via `codex app-server` local (fallback: sessões locais).
+  - **Antigravity:** quotas de Gemini e Claude/GPT via `agy -p /usage`.
   - **OpenCode Go:** limites de 5h, semanal e mensal usando o login do console do OpenCode v2 (somente leitura).
 - **Ícone dinâmico na bandeja do Windows:**
   - Exibe o percentual do agente com maior consumo no momento.
