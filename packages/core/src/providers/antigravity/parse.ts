@@ -37,7 +37,7 @@ export function parseUsageOutput(stdout: string, fetchedAt: Date): AgentSnapshot
         window: bucket.window,
         usedPct: Math.min(100, Math.max(0, (1 - remaining) * 100)),
         // agy omite reset_time quando a janela está livre (limite cheio disponível).
-        resetsAt: typeof resetTime === 'string' && resetTime ? new Date(resetTime) : null,
+        resetsAt: resetTime ? new Date(resetTime) : null,
       });
     }
   }
