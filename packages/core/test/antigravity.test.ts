@@ -60,6 +60,55 @@ describe('parseUsageOutput', () => {
     expect(snap.limits[1].usedPct).toBe(100);
   });
 
+  it('trata reset_time ausente ou vazio como janela livre (resetsAt null)', () => {
+    const body = {
+      command: {
+        name: 'usage',
+        data: {
+          groups: [
+            {
+              name: 'Claude and GPT models',
+              buckets: [
+                { window: '5h', remaining_fraction: 1 },
+                { window: 'weekly', remaining_fraction: 0.5, reset_time: '' },
+              ],
+            },
+          ],
+        },
+      },
+    };
+    const snap = parseUsageOutput(JSON.stringify(body), NOW);
+    expect(snap.limits[0].usedPct).toBe(0);
+    expect(snap.limits[0].resetsAt).toBeNull();
+    expect(snap.limits[1].resetsAt).toBeNull();
+  });
+
+  it('rejeita reset_time de tipo inesperado e mantém Invalid Date em string inválida (legado)', () => {
+    const body = {
+      command: {
+        name: 'usage',
+        data: {
+          groups: [
+            { name: 'Gemini Models', buckets: [{ window: '5h', remaining_fraction: 0.5, reset_time: 123 }] },
+          ],
+        },
+      },
+    };
+    expect(() => parseUsageOutput(JSON.stringify(body), NOW)).toThrow(SourceFormatError);
+    const badDate = {
+      command: {
+        name: 'usage',
+        data: {
+          groups: [
+            { name: 'Gemini Models', buckets: [{ window: '5h', remaining_fraction: 0.5, reset_time: 'x' }] },
+          ],
+        },
+      },
+    };
+    // shortcut: string inválida vira Invalid Date (comportamento herdado do parser antigo); trocar por erro se o agy começar a emitir datas ruins.
+    expect(Number.isNaN(parseUsageOutput(JSON.stringify(badDate), NOW).limits[0].resetsAt!.getTime())).toBe(true);
+  });
+
   it('ignora janelas que não são 5h/weekly e rejeita formatos inesperados', () => {
     const withDaily = {
       command: {
