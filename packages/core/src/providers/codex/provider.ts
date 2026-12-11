@@ -3,12 +3,15 @@ import path from 'node:path';
 import { isCodexInstalled } from '../../detection';
 import { UnavailableError } from '../../errors';
 import type { AgentSnapshot, Provider } from '../../types';
-import { codexSnapshot, findLatestReading } from './parse';
+import { codexSnapshot, findLatestReading, rateLimitsSnapshot } from './parse';
+import type { RunRateLimits } from './rpc';
 
 export interface CodexDeps {
   sessionsDir: string;
   now: () => Date;
   isInstalled?: () => Promise<boolean>;
+  /** Fonte ao vivo (app-server). Ausente = só rollout (testes antigos e CLI sem app-server). */
+  rpc?: RunRateLimits;
 }
 
 const LOOKBACK_DAYS = 7;
@@ -72,6 +75,15 @@ export class CodexProvider implements Provider {
   async fetch(signal?: AbortSignal): Promise<AgentSnapshot> {
     signal?.throwIfAborted();
     const now = this.deps.now();
+    if (this.deps.rpc) {
+      try {
+        return rateLimitsSnapshot(await this.deps.rpc(signal), now);
+      } catch (e) {
+        // Queda do app-server (CLI antiga, processo morto): o rollout ainda vale.
+        if ((e as Error)?.name === 'AbortError') throw e;
+        signal?.throwIfAborted();
+      }
+    }
     const files = await recentRollouts(this.deps.sessionsDir, now, signal);
     signal?.throwIfAborted();
     if (files.length === 0) throw new UnavailableError('nenhuma sessão do Codex nos últimos 7 dias');

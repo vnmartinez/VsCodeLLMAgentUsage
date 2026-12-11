@@ -71,3 +71,28 @@ export function codexSnapshot(reading: CodexReading, now: Date): AgentSnapshot {
     note: reset ? 'janela reiniciada desde a última leitura' : undefined,
   };
 }
+
+/**
+ * Converte a resposta `account/rateLimits/read` do `codex app-server` (camelCase).
+ * Dados ao vivo: sem o heuristic de zerar janela vencida. Duração desconhecida = ignora a janela.
+ */
+export function rateLimitsSnapshot(result: any, now: Date): AgentSnapshot {
+  const rl = result?.rateLimits;
+  const limits: Limit[] = [];
+  for (const w of [rl?.primary, rl?.secondary]) {
+    if (w == null) continue;
+    const window = typeof w.windowDurationMins === 'number' ? WINDOW_BY_MINUTES[w.windowDurationMins] : undefined;
+    if (!window) continue;
+    if (typeof w.usedPercent !== 'number' || typeof w.resetsAt !== 'number') {
+      throw new SourceFormatError('codex rateLimits');
+    }
+    limits.push({
+      agent: 'codex',
+      window,
+      usedPct: Math.min(100, Math.max(0, w.usedPercent)),
+      resetsAt: new Date(w.resetsAt * 1000),
+    });
+  }
+  if (limits.length === 0) throw new SourceFormatError('codex rateLimits sem janelas');
+  return { agent: 'codex', status: 'live', limits, fetchedAt: now };
+}
