@@ -9,7 +9,7 @@ export const DEFAULT_INTERVALS_MS: Record<AgentId, number> = {
   opencodeGo: 300_000,
 };
 
-/** O antigravity roda o `agy` (~4 s): precisa de folga sobre os 5 s dos agentes locais. */
+/** `agy` (~4 s) e o `codex app-server` (~2 s + fallback de rollout) precisam de folga sobre os 5 s dos agentes locais. */
 export const DEFAULT_TIMEOUTS_MS: Record<AgentId, number> = {
   claude: 5_000,
   codex: 12_000,

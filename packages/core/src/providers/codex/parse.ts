@@ -72,11 +72,22 @@ export function codexSnapshot(reading: CodexReading, now: Date): AgentSnapshot {
   };
 }
 
+/** Janela no camelCase da resposta `account/rateLimits/read` do app-server. */
+export interface RateLimitsWindow {
+  usedPercent?: unknown;
+  windowDurationMins?: unknown;
+  resetsAt?: unknown;
+}
+
+export interface RateLimitsResult {
+  rateLimits?: { primary?: RateLimitsWindow | null; secondary?: RateLimitsWindow | null };
+}
+
 /**
  * Converte a resposta `account/rateLimits/read` do `codex app-server` (camelCase).
  * Dados ao vivo: sem o heuristic de zerar janela vencida. Duração desconhecida = ignora a janela.
  */
-export function rateLimitsSnapshot(result: any, now: Date): AgentSnapshot {
+export function rateLimitsSnapshot(result: RateLimitsResult, now: Date): AgentSnapshot {
   const rl = result?.rateLimits;
   const limits: Limit[] = [];
   for (const w of [rl?.primary, rl?.secondary]) {

@@ -275,8 +275,19 @@ describe('CodexProvider via app-server', () => {
     });
     const controller = new AbortController();
     controller.abort();
-    await expect(provider.fetch(controller.signal)).rejects.toBeInstanceOf(Error);
-    // O abort chega antes de qualquer leitura de arquivo:
     await expect(provider.fetch(controller.signal)).rejects.toSatisfy((e: Error) => e.name === 'AbortError');
+  });
+
+  it('aborta em pleno RPC sem cair no rollout', async () => {
+    const provider = new CodexProvider({
+      sessionsDir: path.join(root, 'nao-existe'),
+      now: () => LIVE_NOW,
+      rpc: (signal) =>
+        new Promise((_, reject) => signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))),
+    });
+    const controller = new AbortController();
+    const pending = provider.fetch(controller.signal);
+    controller.abort();
+    await expect(pending).rejects.toSatisfy((e: Error) => e.name === 'AbortError');
   });
 });
